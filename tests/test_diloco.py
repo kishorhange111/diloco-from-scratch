@@ -9,6 +9,8 @@ import torch.multiprocessing as mp
 from diloco import outer, selfcheck
 from diloco.train import main, parse
 
+DEFAULT_THREADS = torch.get_num_threads()  # what spawned gloo workers use
+
 
 def test_parse_specs():
     assert parse("ddp")["kind"] == "ddp"
@@ -105,3 +107,21 @@ def test_end_to_end_run_reports(tmp_path):
     # fragment 0 syncs at 3, 6; fragment 1 at 1, 4 and once more at the end
     assert r["syncs"] == 5 and len(r["curve"]) == 2
     assert r["peak_message_bytes"] < 4 * r["n_params"]
+
+
+def test_simulator_matches_gloo_workers(two_workers):
+    """The single-process simulator reproduces the real two-worker gloo run of DiLoCo
+    (AdamW inner steps, H = 3, outer Nesterov) to float precision."""
+    import argparse
+
+    from diloco import data
+    from diloco.sim import run
+
+    torch.set_num_threads(DEFAULT_THREADS)  # an earlier in-process run sets 2; AdamW
+    # amplifies reduction-order differences in near-zero gradients
+    train, val, _ = data.load(300_000)
+    cfg = dict(world=2, d=32, layers=1, heads=2, ctx=32, seed=0, lr=0.1, warmup=1, steps=8)
+    cfg.update(bs=4, outer_lr=0.7, outer_momentum=0.9, eval_every=100, clip=0.0)
+    sim = run("diloco-H3", argparse.Namespace(**cfg), train, val, "cpu", return_params=True)
+    for a, b in zip(sim["glob"], two_workers[0]["diloco-H3"], strict=True):
+        assert torch.allclose(a, b, atol=1e-5), (a - b).abs().max().item()
