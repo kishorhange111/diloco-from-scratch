@@ -1,0 +1,84 @@
+{
+ "method": "diloco-H10",
+ "kind": "diloco",
+ "H": 10,
+ "F": 1,
+ "bits": 32,
+ "world": 4,
+ "n_params": 875264,
+ "steps": 800,
+ "final_val": 1.3790056705474854,
+ "curve": [
+  {
+   "step": 100,
+   "train": 3.1912195658683777,
+   "val": 2.387228091557821
+  },
+  {
+   "step": 200,
+   "train": 2.346916363239288,
+   "val": 2.1447198390960693
+  },
+  {
+   "step": 300,
+   "train": 2.153965939283371,
+   "val": 1.959182341893514
+  },
+  {
+   "step": 400,
+   "train": 1.9677385306358337,
+   "val": 1.7811322609583538
+  },
+  {
+   "step": 500,
+   "train": 1.7876225304603577,
+   "val": 1.6456215381622314
+  },
+  {
+   "step": 600,
+   "train": 1.6844303703308106,
+   "val": 1.5110920270284016
+  },
+  {
+   "step": 700,
+   "train": 1.5731907308101654,
+   "val": 1.4307396809260051
+  },
+  {
+   "step": 800,
+   "train": 1.5121743643283845,
+   "val": 1.3790056705474854
+  }
+ ],
+ "syncs": 80,
+ "bytes_per_worker": 280084480,
+ "peak_message_bytes": 3501056,
+ "ddp_bytes_per_worker": 2800844800,
+ "seconds": 402.45242071151733,
+ "replica_spread": 0.0,
+ "corpus": {
+  "python": "3.13.14",
+  "train_bytes": 10349469,
+  "val_bytes": 448644
+ },
+ "config": {
+  "world": 4,
+  "threads": 2,
+  "steps": 800,
+  "bs": 16,
+  "ctx": 128,
+  "d": 128,
+  "layers": 4,
+  "heads": 4,
+  "inner": "adamw",
+  "lr": 0.003,
+  "warmup": 100,
+  "clip": 1.0,
+  "outer_lr": 0.7,
+  "outer_momentum": 0.9,
+  "eval_every": 100,
+  "max_bytes": 12000000,
+  "seed": 0,
+  "out": "results/gpt-stdlib-w4"
+ }
+}

@@ -1,0 +1,84 @@
+{
+ "method": "ddp",
+ "kind": "ddp",
+ "H": 1,
+ "F": 1,
+ "bits": 32,
+ "world": 4,
+ "n_params": 875264,
+ "steps": 800,
+ "final_val": 1.2496354977289836,
+ "curve": [
+  {
+   "step": 100,
+   "train": 3.1478356647491457,
+   "val": 2.30670698483785
+  },
+  {
+   "step": 200,
+   "train": 2.209814417362213,
+   "val": 1.9656790892283122
+  },
+  {
+   "step": 300,
+   "train": 1.9054076099395751,
+   "val": 1.6807154417037964
+  },
+  {
+   "step": 400,
+   "train": 1.6943069684505463,
+   "val": 1.522059480349223
+  },
+  {
+   "step": 500,
+   "train": 1.5378240537643433,
+   "val": 1.408531943957011
+  },
+  {
+   "step": 600,
+   "train": 1.4640499031543732,
+   "val": 1.3307632207870483
+  },
+  {
+   "step": 700,
+   "train": 1.3891896963119508,
+   "val": 1.2764265139897664
+  },
+  {
+   "step": 800,
+   "train": 1.3578576600551606,
+   "val": 1.2496354977289836
+  }
+ ],
+ "syncs": 800,
+ "bytes_per_worker": 2800844800,
+ "peak_message_bytes": 3501056,
+ "ddp_bytes_per_worker": 2800844800,
+ "seconds": 289.16937136650085,
+ "replica_spread": 0.0,
+ "corpus": {
+  "python": "3.13.14",
+  "train_bytes": 10349469,
+  "val_bytes": 448644
+ },
+ "config": {
+  "world": 4,
+  "threads": 2,
+  "steps": 800,
+  "bs": 16,
+  "ctx": 128,
+  "d": 128,
+  "layers": 4,
+  "heads": 4,
+  "inner": "adamw",
+  "lr": 0.003,
+  "warmup": 100,
+  "clip": 1.0,
+  "outer_lr": 0.7,
+  "outer_momentum": 0.9,
+  "eval_every": 100,
+  "max_bytes": 12000000,
+  "seed": 0,
+  "out": "results/gpt-stdlib-w4"
+ }
+}
