@@ -58,17 +58,34 @@ Validation loss every 100 steps:
 - **Communication falls exactly by H, and quality degrades smoothly with it.** At equal tokens, DDP reaches 1.250. DiLoCo reaches 1.379 at H = 10, 1.530 at H = 50 and 1.567 at H = 100. Every DiLoCo setting beats `solo` (1.593), so the workers help even when they talk 100× less. At this scale most of DDP's advantage is gone by H = 50.
 - **4-bit pseudo-gradients cost nothing measurable.** At H = 50 the loss is 1.530 at both 32 and 4 bits, so the payload falls 8× for free: 400× less traffic than DDP. A plausible reason, not tested here: each pseudo-gradient sums 50 steps, so it has a large signal relative to its rounding error.
 - **Streaming fragments cut the peak, not the total.** Four fragments leave quality unchanged (1.531) and cut the largest single message from 3.5 MB to 0.99 MB, 3.5× rather than 4× because the embedding and head matrices make the fragments uneven. That peak is what a link must absorb at once, and what can overlap with compute.
-- **Outer Nesterov did not beat plain averaging here.** At H = 50, DiLoCo (η 0.7, μ 0.9) and Local SGD reach 1.530 vs 1.532. The paper's outer-momentum gains come from much longer runs with hundreds of outer steps. These runs have only 16, too few for momentum to matter.
+- **Outer Nesterov did not beat plain averaging here.** At H = 50, DiLoCo (η 0.7, μ 0.9) and Local SGD reach 1.530 vs 1.532, with only 16 outer steps. The longer run below gives each method up to 80 outer steps.
 
 **Limits.** Each configuration ran once with one seed, on a 0.88M-parameter model for 800 inner steps, so there are at most 80 outer steps. The DiLoCo paper's claims (matching DDP at H = 500) are for 60M–400M-parameter models over many thousands of steps. This run reproduces the mechanics and the trade-off curve, not that claim. The outer hyperparameters are the paper's and were not tuned. Communication is reported in bytes, not wall time, because all 4 workers share one machine.
 
+## Longer horizon on a GPU (4,000 steps)
+
+`python -m diloco.sim` runs all W workers in one process on one device, with the all-reduce replaced by a mean over in-process replicas. A test checks that it reproduces the real two-worker gloo run of DiLoCo to 1e-5. This run used a Tesla T4 with the same model, data and 4 workers as above, for 4,000 inner steps (33M tokens). Raw rows are in `results/sim-t4-4000/`.
+
+| method | outer steps | val loss at 1000 / 2000 / 3000 / 4000 |
+|---|---|---|
+| DDP | — (4000 syncs) | 1.49 / 1.26 / 1.15 / **1.121** |
+| DiLoCo H = 50 | 80 | 1.61 / 1.42 / 1.32 / **1.230** |
+| Local SGD H = 50 | 80 | 1.67 / 1.45 / 1.33 / 1.301 |
+| Local SGD H = 200 | 20 | 1.70 / 1.45 / 1.32 / 1.267 |
+| DiLoCo H = 200 | 20 | 1.80 / 1.53 / 1.43 / 1.361 |
+
+- **The gap to DDP narrows with training.** DiLoCo at H = 50 trails DDP by 0.28 at 800 steps and by 0.11 at 4,000 steps, while sending 50× less.
+- **Outer momentum helps only with enough outer steps.** With 80 outer steps (H = 50), DiLoCo's Nesterov outer step beats plain averaging, 1.230 vs 1.301, and leads it at every checkpoint after step 500, where both read 1.98. With 20 outer steps (H = 200) it is *worse*, 1.361 vs 1.267. A plausible reason, not tested here: with so few steps, the momentum buffer carries pseudo-gradients from parameters that have since moved a long way. The outer learning rate and momentum were not tuned per H.
+- **Noise level.** The validation estimate uses 48 fixed windows, and single checkpoints move by about ±0.03 (DiLoCo H = 50 reads 1.32 at both 2,500 and 3,000 steps). Gaps under ~0.05 are not reliable. The 0.07 and 0.09 outer-optimizer gaps are larger than that, but each rests on one seed.
+
 ## Tests
 
-`pytest -q` runs 20 CPU tests, including two-process gloo checks:
+`pytest -q` runs 21 CPU tests, including two-process gloo checks:
 - **DiLoCo with H = 1, η = 1, μ = 0 and SGD inner steps equals synchronous SGD** to 1e-6;
 - θ_global is bit-identical on every worker for DDP, Local SGD, DiLoCo, and Streaming DiLoCo with 4-bit Δ;
 - the outer Nesterov step matches `torch.optim.SGD(nesterov=True)`; η = 1, μ = 0 equals parameter averaging;
 - fragments partition the model contiguously and roughly evenly; every fragment syncs exactly once per H steps on its own offset, with at most one fragment per step;
+- the single-process simulator reproduces the two-worker gloo run of DiLoCo to 1e-5;
 - 4-bit quantization error stays within half a step, with the right byte count;
 - an end-to-end run counts the syncs it should (two rounds per fragment, plus one final sync of the fragment that moved since).
 
